@@ -1,0 +1,63 @@
+---
+---
+
+@import "{{ site.theme }}";
+
+/* ============================================
+   Dark theme + black cat + mouse cursor
+   ============================================ */
+
+$bg:        #0f1115;   // page background
+$panel:     #181b22;   // code blocks, tables
+$line:      #2a2f3a;   // borders
+$text:      #c9ccd3;   // body text
+$heading:   #f2f2f2;   // headings
+$accent:    #b8e04a;   // links (cat-eye green)
+$accent-hi: #e2ff7d;   // link hover
+
+$mouse: url("data:image/png;base64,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") 1 1;
+
+html, body {
+  background-color: $bg;
+  color: $text;
+  cursor: $mouse, auto;
+}
+
+a, a *, button, summary {
+  color: $accent;
+  cursor: $mouse, pointer;
+}
+a:hover, a:focus { color: $accent-hi; }
+
+h1, h2, h3, h4, h5, h6, strong, dt, th { color: $heading; }
+header h1 a { color: $heading; }
+a small, a:hover small { color: #8a8f9a; }
+
+pre, code, .highlight { background: $panel; color: $text; }
+pre { border-color: $line; }
+th, td { border-bottom-color: $line; }
+hr { background: $line; }
+blockquote { border-left-color: $line; }
+
+@media print, screen and (max-width: 960px) {
+  section { border-color: $line; }
+}
+
+/* ---------- the black cat ---------- */
+.cat-wrap {
+  width: 150px;
+  margin: 0 0 18px 0;
+}
+.cat-wrap svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 0 6px rgba(184, 224, 74, 0.18));
+}
+.cat-eye-lid {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.08s ease-in;
+}
+.cat-blink .cat-eye-lid { transform: scaleY(0.08); }

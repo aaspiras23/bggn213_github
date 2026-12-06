@@ -1,0 +1,66 @@
+<!-- Black cat whose eyes follow the mouse -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var header = document.querySelector("header");
+  if (!header) return;
+
+  var wrap = document.createElement("div");
+  wrap.className = "cat-wrap";
+  wrap.setAttribute("aria-hidden", "true");
+  wrap.innerHTML =
+    '<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">' +
+      '<path d="M150 178 C 192 170, 196 120, 172 98" fill="none" stroke="#000" stroke-width="15" stroke-linecap="round"/>' +
+      '<ellipse cx="100" cy="150" rx="55" ry="44" fill="#000"/>' +
+      '<polygon points="54,66 60,14 96,46" fill="#000"/>' +
+      '<polygon points="146,66 140,14 104,46" fill="#000"/>' +
+      '<polygon points="62,54 65,28 84,45" fill="#3a2a33"/>' +
+      '<polygon points="138,54 135,28 116,45" fill="#3a2a33"/>' +
+      '<circle cx="100" cy="86" r="50" fill="#000"/>' +
+      '<g class="cat-eye-lid">' +
+        '<ellipse cx="78" cy="84" rx="15" ry="17" fill="#c8ec4f"/>' +
+        '<ellipse class="cat-pupil" cx="78" cy="84" rx="5.5" ry="11" fill="#000"/>' +
+      '</g>' +
+      '<g class="cat-eye-lid">' +
+        '<ellipse cx="122" cy="84" rx="15" ry="17" fill="#c8ec4f"/>' +
+        '<ellipse class="cat-pupil" cx="122" cy="84" rx="5.5" ry="11" fill="#000"/>' +
+      '</g>' +
+      '<polygon points="94,104 106,104 100,111" fill="#e88aa5"/>' +
+      '<g stroke="#5a5f6a" stroke-width="1.5" stroke-linecap="round">' +
+        '<line x1="88" y1="108" x2="52" y2="102"/><line x1="88" y1="112" x2="54" y2="116"/>' +
+        '<line x1="112" y1="108" x2="148" y2="102"/><line x1="112" y1="112" x2="146" y2="116"/>' +
+      '</g>' +
+    '</svg>';
+  header.insertBefore(wrap, header.firstChild);
+
+  var svg = wrap.querySelector("svg");
+  var pupils = wrap.querySelectorAll(".cat-pupil");
+  var MAX_X = 8, MAX_Y = 5;   // how far pupils can move (SVG units)
+
+  function look(clientX, clientY) {
+    var box = svg.getBoundingClientRect();
+    var scale = box.width / 200;
+    pupils.forEach(function (p) {
+      var cx = box.left + Number(p.getAttribute("cx")) * scale;
+      var cy = box.top + Number(p.getAttribute("cy")) * scale;
+      var dx = clientX - cx, dy = clientY - cy;
+      var dist = Math.sqrt(dx * dx + dy * dy) || 1;
+      var pull = Math.min(dist / 120, 1);
+      p.setAttribute("transform",
+        "translate(" + (dx / dist) * MAX_X * pull + " " + (dy / dist) * MAX_Y * pull + ")");
+    });
+  }
+
+  document.addEventListener("mousemove", function (e) { look(e.clientX, e.clientY); });
+  document.addEventListener("touchmove", function (e) {
+    if (e.touches[0]) look(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+
+  // blink every few seconds
+  (function blink() {
+    setTimeout(function () {
+      wrap.classList.add("cat-blink");
+      setTimeout(function () { wrap.classList.remove("cat-blink"); blink(); }, 140);
+    }, 2500 + Math.random() * 4000);
+  })();
+});
+</script>
