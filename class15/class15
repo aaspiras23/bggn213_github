@@ -1,0 +1,9 @@
+nano: a very basic text editor
+pws: print working dir
+ls: list files and dirs
+cd: change dir
+rm: remove (i.e. dlete)
+cp: copy files or dirs `cp SOURCE DESTINATION`
+mv: move files or dirs `mv SOURCE DESTINATION`
+less: view files (scrollable q (quit/exit)
+

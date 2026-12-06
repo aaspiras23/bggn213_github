@@ -1,0 +1,203 @@
+---
+title: "class08"
+author: "Alpher"
+format: pdf
+---
+
+## Background 
+
+The goal of this mini-project is for you to explore a complete analysis using the unsupervised learning methods covered in class.
+
+Today we will analyze a biopsy data-set from fine needle aspirations (FNA) of breast mass.
+
+## Data Import 
+
+This data is made available as a CSV file for download. We cna read it with `read.csv()`:
+
+## Exploratory Analysis
+
+```{r}
+fna.data <- "WisconsinCancer.csv"
+wisc.df <- read.csv(fna.data, row.names = 1)
+head(wisc.df, 4)
+```
+
+```{r}
+wisc.data <- wisc.df[, -1]
+diagnosis <- wisc.df$diagnosis
+```
+
+> Q1. How many observations are in this dataset?
+
+```{r}
+nrow(wisc.data)
+```
+
+
+> Q2. How many of the observations have a malignant diagnosis?
+
+```{r}
+sum(wisc.df$diagnosis == "M")
+```
+
+```{r}
+table(diagnosis)
+```
+
+> Q3. How many variables/features in the data are suffixed with _mean?
+
+```{r}
+length(grep("_mean", colnames(wisc.data)))
+```
+
+## Principal Component Analysis (PCA)
+
+The main function for pCA in base R is called `prcomp()`
+
+We need to cale our data before PCA and we can do this by setting `scale=TURE` input argument:
+
+```{r}
+wisc.pr <- prcomp(wisc.data, scale=T)
+```
+
+```{r}
+summary(wisc.pr)
+```
+> Q4. From your results, what proportion of the original variance is captured by the first principal component (PC1)?
+
+0.4427
+
+
+> Q5. How many principal components (PCs) are required to describe at least 70% of the original variance in the data?
+
+3
+
+> Q6. How many principal components (PCs) are required to describe at least 90% of the original variance in the data?
+
+7
+
+> Q7. What stands out to you about this plot? Is it easy or difficult to understand? Why?
+
+The biplot is very difficult to understand. All 569 samples are plotted using their ID numbers as text labels, and those labels pile on top of each other in a dense, unreadable cluster. The 30 loading arrows for the original features are also drawn on top, and their names overlap too. Because of all this clutter, you can’t see any trends, groupings, or separation between malignant and benign samples. A simple scatter plot of PC1 vs PC2 colored by diagnosis would show the structure much more clearly.
+
+```{r}
+library(ggplot2)
+```
+
+```{r}
+ggplot(wisc.pr$x) + 
+  aes(PC1, PC2, col=diagnosis) +
+  geom_point()
+```
+
+> Q8. Generate a similar plot for principal components 1 and 3. What do you notice about these plots?
+
+In both plots, malignant and benign samples separate along PC1. Malignant samples spread out toward one side, while benign samples cluster tightly on the other. This suggests PC1 captures the main differences between malignant and benign cells. The PC1 vs PC2 plot separates the two groups a little more cleanly than PC1 vs PC3, which makes sense because PC2 explains more of the variance (19%) than PC3 (9%). In both plots, the benign samples are more tightly grouped, while the malignant samples are more spread out, suggesting malignant cell nuclei are more variable.
+
+```{r}
+ggplot(wisc.pr$x) +
+  aes(PC1, PC3, col=diagnosis) +
+  geom_point()
+```
+
+> Q9. For the first principal component, what is the component of the loading vector (i.e. wisc.pr$rotation[,1]) for the feature concave.points_mean? This tells us how much this original feature contributes to the first PC. Are there any features with larger contributions than this one?
+
+```{r}
+wisc.pr$rotation["concave.points_mean", 1]
+```
+
+```{r}
+sort(abs(wisc.pr$rotation[, 1]), decreasing = TRUE)
+```
+
+The PC1 loading for concave.points_mean is -0.261. Ranked by absolute value, this is the largest contribution of any feature to PC1, so no other feature contributes more. It is closely followed by concavity_mean (-0.258) and concave.points_worst (-0.251). This suggests that the number and severity of concave (indented) regions in the nucleus outline are the main drivers of the separation between malignant and benign samples along PC1.
+
+## Clustering
+
+Regular Hierarchial CLustering on the original dta is really not helpful...
+
+> Q10. Using the plot() and abline() functions, what is the height at which the clustering model has 4 clusters?
+
+The clustering model has 4 clusters at a height of 19.
+
+```{r}
+data.scaled <- scale(wisc.data)
+data.dist <- dist(data.scaled)
+wisc.hclust <- hclust(data.dist, method = "complete")
+```
+
+```{r}
+plot(wisc.hclust)
+abline(h = 19, col = "red", lty = 2)
+```
+
+```{r}
+d <- dist(scale(wisc.data))
+wisc.hc <- hclust(d)
+plot(wisc.hc)
+```
+
+```{r}
+d <- dist(wisc.pr$x[,1:2])
+wisc.pr.hclust <- hclust(d, method="ward.D2")
+plot(wisc.pr.hclust, labels=F)
+```
+
+```{r}
+grps <- cutree(wisc.pr.hclust, k=2)
+```
+
+How many do I have in each cluster?
+
+```{r}
+table(grps)
+```
+
+```{r}
+table(diagnosis)
+```
+
+We can get a "cross-table" by asking table to look at both vectors:
+
+```{r}
+table(diagnosis, grps)
+```
+TP: 177
+FP:  18
+TN: 339
+FN:  35
+
+Sensitivity: TP/(TP+FN)
+Specificity TN/(TN+FP).
+
+> Q13. How well does the newly created hclust model with two clusters separate out the two “M” and “B” diagnoses?
+
+The PCA + ward.D2 model separates the diagnoses well. Cluster 1 is mostly malignant (188 M, 28 B) and cluster 2 is mostly benign (329 B, 24 M). About 91% of samples (517 of 569) fall in the correct cluster.
+
+> Q14. How well do the hierarchical clustering models you created in the previous sections (i.e. without first doing PCA) do in terms of separating the diagnoses? Again, use the table() function to compare the output of each model (wisc.hclust.clusters and wisc.pr.hclust.clusters) with the vector containing the actual diagnoses.
+
+The model without PCA does worse. It needs 4 clusters, two of which are tiny outlier groups, and its benign cluster has more misplaced malignant samples (40 vs 24). Doing PCA first gives a cleaner two-group separation.
+
+## Predicting
+
+```{r}
+#url <- "new_samples.csv"
+url <- "https://tinyurl.com/new-samples-CSV"
+new <- read.csv(url)
+npc <- predict(wisc.pr, newdata=new)
+npc
+```
+```{r}
+plot(wisc.pr$x[,1:2], col=grps)
+points(npc[,1], npc[,2], col="blue", pch=16, cex=3)
+text(npc[,1], npc[,2], c(1,2), col="white")
+```
+
+> Q16. Which of these new patients should we prioritize for follow up based on your results?
+
+We should prioritize patient 2 for follow-up. When the new samples are projected onto our PCA space, patient 2 falls within the malignant group, while patient 1 falls among the benign samples.
+
+
+
+
+

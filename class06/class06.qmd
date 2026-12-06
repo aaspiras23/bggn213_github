@@ -1,0 +1,247 @@
+---
+title: "CLass 06: R functions"
+author: "Alpher Aspiras"
+format: pdf
+---
+
+##Background
+
+All functions in R have at least 3 things:
+
+- a *name* (we pick this and use it to call the function)
+- input *arguments* (one or more comma seperated inouts)
+- the *body* (the lines of R code that do the work of the function)
+
+## A first function
+
+Let's write a function that adds some numbers:
+
+```{r}
+add <- function(x, y=0) {
+  x + y
+}
+```
+
+We can test it out
+
+```{r}
+add(1, 100)
+add(c(1,2,10), 100)
+add(100)
+```
+
+Function arguments can be *required* or *optional*. This just means they have a default fall back value that is used if the user does not supply one (like our `y` input above).
+
+What if I wanted to run our `add()` function on three inputs?
+
+```{r}
+add <- function(x, y=0, z=0) {
+  x + y + z
+}
+```
+
+```{r}
+add(1,100,10)
+```
+
+R has the ability to take any number of inouts that you don't have to spell out like our `x`, `y`, and `z` via `...` called "dots" or "elipses" input argument.
+
+We can explicitly output or **return** a value from a function with the special function `return()`. It is often a good idea to use this even though we might not need it.
+
+## A DNA sequence generator
+
+Writing a wee function to generate random nucleotide sequences of a user specified length.
+
+A useful function to get us started here is the base R `sample()` function.
+
+```{r}
+sample(x=1:10, size=1)
+```
+
+Let's make a random di-nucleotide sequence
+
+```{r}
+sample(c("A","C","T","G"), replace = TRUE, size=5)
+```
+
+This is our working "snipet" of code that does what we want so lets make it a function.
+
+```{r}
+generate_dna <- function(seqlength=25) {
+  sample(c("A","C","T","G"), replace = TRUE, size=seqlength)
+}
+```
+
+```{r}
+generate_dna(6)
+```
+
+```{r}
+x <- generate_dna(6)
+```
+
+### Optional format switch
+
+At the minute our lovely function returns sequences like this "G" "A" "A" "G" "G" "T" i.e. a multi-element character vector with one nucleotide per element of the vector.
+
+We want it to look like "GAAGGT", which would be more useful
+
+A base R function that might help us here is `paste()`
+
+```{r}
+paste(c("G","A","A","G","G","T"), collapse = "")
+```
+
+```{r}
+generate_dna()
+```
+
+We want to allow the user to pick the format, for this we can. use a TRUE/FALSE kind of input argument...
+
+```{r}
+generate_dna <- function(seqlength=25, fasta=TRUE) {
+  
+ n <- sample(c("A","C","T","G"), replace = TRUE, size=seqlength)
+ cat("Hello...")
+  
+ if(fasta) {
+    cat("...is it me you're looking for...")
+    paste(n, collapse = "")
+ }
+ return(n)
+}
+```
+
+```{r}
+x <- generate_dna(6, fasta = TRUE)
+x
+```
+
+```{r}
+generate_dna <- function(seqlength=25, fasta=TRUE) {
+  
+ n <- sample(c("A","C","T","G"), replace = TRUE, size=seqlength)
+ cat("Hello...")
+  
+ if(fasta) {
+    cat("...is it me you're looking for...")
+    n <- paste(n, collapse = "")
+ }
+ return(n)
+}
+```
+
+```{r}
+x <- generate_dna(6, fasta = FALSE)
+```
+
+```{r}
+generate_dna <- function(seqlength=25, fasta=TRUE) {
+  
+ n <- sample(c("A","C","T","G"), replace = TRUE, size=seqlength)
+ cat("Hello...")
+  
+ if(fasta) {
+    cat("...is it me you're looking for...")
+    n <- paste(n, collapse = "")
+ }
+ n <- "I can see it in your eyes"
+ return(n)
+}
+```
+
+```{r}
+x <- generate_dna(6, fasta = TRUE)
+x
+```
+
+We want FASTA format like the rest of the world
+
+> len6 AGTCAT
+
+```{r}
+generate_dna <- function(seqlength=25, fasta=TRUE) {
+  
+ n <- sample(c("A","C","T","G"), replace = TRUE, size=seqlength)
+  
+ if(fasta) {
+    id <- paste(">len", seqlength, sep="")
+    n <- paste(n, collapse = "")
+    
+    cat(id, n, sep = "\n")
+ }
+ return(n)
+}
+```
+
+```{r}
+x <- generate_dna(6)
+```
+
+> Q. Write a function called `generate_protein()` that makes random peptide sequences of a user specified length in FASTA format?
+
+```{r}
+aa <- c(
+  "A", "R", "N", "D", "C", 
+  "Q", "E", "G", "H", "I", 
+  "L", "K", "M", "F", "P", 
+  "S", "T", "W", "Y", "V"
+)
+```
+
+```{r}
+generate_aa <- function(seqlength=20, king=TRUE) {
+  
+ n <- sample(aa, replace = TRUE, size=seqlength)
+  
+ if(king) {
+    id <- paste(">len", seqlength, sep="")
+    n <- paste(n, collapse = "")
+    
+    cat(id, n, sep = "\n")
+ }
+ return(n)
+}
+```
+
+```{r}
+x <- generate_aa()
+```
+
+> Q. Use our new `generate_protein()` function to make a series of random protein sequences ranging from 6 to 13 amino acids in length
+
+```{r}
+x <- generate_aa(6)
+x <- generate_aa(7)
+x <- generate_aa(8)
+x <- generate_aa(9)
+x <- generate_aa(10)
+x <- generate_aa(11)
+x <- generate_aa(12)
+x <- generate_aa(13)
+```
+
+```{r}
+for(i in 6:13) {
+  x <- generate_aa(i)
+}
+```
+
+Another very R specific way to do this is with the `sapply()` function:
+
+```{r}
+x <- sapply(6:13, generate_aa)
+```
+
+> Q. Are these sequences unique in Nature. To test this we will BLASTp all of them against the NR database.
+>
+> | Length | %Cov | %Ide  | Unique |
+> |--------|------|-------|--------|
+> | 6      | 100  | 100   | no     |
+> | 7      | 100  | 100   | no     |
+> | 8      | 100  | 87.5  | yes    |
+> | 9      | 100  | 88.89 | yes    |
+> | 10     | 100  | 81    | yes    |
+> | 11     | 91   | 100   | yes    |
+> | 12     | 83   | 90    | yes    |
+> | 13     | 92   | 75    | yes    |

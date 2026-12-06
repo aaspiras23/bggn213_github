@@ -1,0 +1,133 @@
+---
+title: "Class 15: Using AWS Instances"
+author: "Alpher Aspiras"
+format: pdf
+editor: 
+  markdown: 
+    wrap: 72
+---
+
+nano: is just a very basic text editor pwd: print working dir ls: list
+files and dirs cd: change dir rm: remove (i.e. delete) cp: copy files or
+dirs `cp SOURCE DESTINATION` mv: move files or dir
+`mv SOURCE DESTINATION` (rename) less: view files (scrollable) q
+(quit/exit)
+
+> Q1. What does the star character accomplish in `gunzip *.faa.gz`
+> command here? Ask Barry, or your class neighbor, if you are not sure!
+
+In the command gunzip faa.gz, the star is a shell wildcard that matches
+any string of characters. The shell expands \*.faa.gz into a list of
+every file in the current directory that ends in .faa.gz, so gunzip
+decompresses all of them with one command instead of one command per
+file. In this case it unzipped mouse.1.protein.faa.gz,
+mouse.2.protein.faa.gz, and zebrafish.1.protein.faa.gz all at once,
+leaving the uncompressed .faa files.
+
+> Q2. How many sequences are in this mouse.1.protein.faa file? Hint: Try
+> using grep to figure this out…
+
+57055 sequences
+
+> Q3. What happens if you run the above head command without the \>
+> mm-first.fa part?
+
+The first 11 lines of the file are printed to the terminal (standard
+output) instead of being saved, so no mm-first.fa file is created.
+
+> Q4. What happens if you were to use two '\>' symbols (i.e. \>\>
+> mm-first.fa)?
+
+Using `>>` appends the output to the end of the file instead of
+overwriting it. If mm-first.fa already exists, the same two sequences
+get added again, giving 4 sequences instead of 2.
+
+> Q5. How would you determine how many sequences are in the mm-second.fa
+> file?
+
+Count the FASTA header lines, since each sequence starts with `>`:
+`grep -c ">" mm-second.fa`. 
+
+```{r}
+library(ggplot2)
+lines <- readLines("~/Downloads/BGGN213/class15/results.txt")
+
+score_lines <- grep("Score = ", lines, value = TRUE)
+id_lines    <- grep("Identities = ", lines, value = TRUE)
+
+bitscore <- as.numeric(sub(".*Score = *([0-9.]+) bits.*", "\\1", score_lines))
+ev <- sub(".*Expect[^=]*= *([0-9.e+-]+).*", "\\1", score_lines)
+ev[grepl("^e", ev)] <- paste0("1", ev[grepl("^e", ev)])
+evalue <- as.numeric(ev)
+
+nident <- as.numeric(sub(".*Identities = *([0-9]+)/.*", "\\1", id_lines))
+length <- as.numeric(sub(".*Identities = *[0-9]+/([0-9]+).*", "\\1", id_lines))
+pident <- 100 * nident / length
+
+res <- data.frame(bitscore, evalue, pident, length)
+head(res)
+```
+
+> Q6. From reading your results into R how many alignments did we
+> generate statistics for in total?
+
+```{r}
+nrow(res)
+```
+
+> Q7. Using the ggplot2 package make a histogram of the bitscore values.
+> What do you notice here? What are the 6 number summary statistics of
+> these bitscore values?
+
+```{r}
+ggplot(res, aes(bitscore)) + geom_histogram(bins = 30, fill = "steelblue", color = "white") + theme_bw()
+summary(res$bitscore)
+```
+
+The distribution is strongly skewed and looks bimodal. Most alignments
+have low bitscores (weak hits), and a smaller group has high bitscores
+(strong hits, likely true homologs).
+
+> Q8. Is there a straightforward relationship between percent identity
+> (pident) and bitscore (bitscore) for the alignments we generated?
+
+```{r}
+ggplot(res, aes(pident, bitscore)) + geom_point(alpha = 0.3) + theme_bw()
+```
+
+No. Percent identity alone does not predict bitscore well, because
+bitscore also depends on alignment length. A short alignment can have
+very high percent identity but still a low bitscore, while a long
+alignment with moderate identity can have a high bitscore.
+
+> Q9. Generate the plot of bitscore vs percent identity x alignment
+> length with a trend line. Why are length and qend - qstart not quite
+> the same?
+
+```{r}
+ggplot(res, aes(pident * length, bitscore)) +
+  geom_point(alpha = 0.1) +
+  geom_smooth(method = "lm", color = "red") + theme_bw()
+```
+
+When percent identity is multiplied by alignment length, there is a
+strong, nearly linear positive relationship with bitscore. The `length`
+column is the total alignment length including gaps in either sequence,
+while `qend - qstart` only measures the span on the query, ignores gaps
+inserted in the query, and is off by one (the true span is qend -
+qstart + 1).
+
+> Q10. Can you generate a similar plot with -log(evalue) on the y-axis?
+> Why do we typically work with -log values in this case?
+
+```{r}
+ggplot(res, aes(pident * length, -log(evalue))) +
+  geom_point(alpha = 0.1) +
+  geom_smooth(method = "lm", color = "red") + theme_bw()
+```
+
+E-values span many orders of magnitude, and all the significant hits are
+packed very close to zero, which makes them hard to see on a normal
+scale. Taking -log spreads these values out and flips the direction so
+that larger values mean more significant hits, like bitscore. E-values
+of exactly 0 become Inf and are dropped from the plot.
